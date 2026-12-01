@@ -3,6 +3,7 @@ package com.v2ray.ang.ui.main
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
+import com.v2ray.ang.ui.mobile.main.MainTestRequests
 
 /**
  * A measured exit country belongs to the row that was tested, and it replaces what DNS said.

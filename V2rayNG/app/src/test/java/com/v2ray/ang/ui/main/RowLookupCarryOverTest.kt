@@ -3,6 +3,7 @@ package com.v2ray.ang.ui.main
 import com.v2ray.ang.handler.FlagStatus
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import com.v2ray.ang.ui.mobile.main.component.ServerRowUiModel
 
 /**
  * The regression that shipped four releases: a resolved verdict was discarded by the next list

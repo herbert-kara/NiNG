@@ -8,6 +8,36 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / 'V2rayNG/app'
+
+# Upstream reorganised the UI and ViewModel packages on 2026-11-27 (409ce5c1): every main-screen
+# file moved out of ui/main into ui/mobile/main and vm. The guard looks a moved file up by name, so
+# a later move costs one edit here instead of twenty across the checks.
+MOVED = {
+    'MainViewModel.kt': 'src/main/java/com/v2ray/ang/vm/MainViewModel.kt',
+    'MainContract.kt': 'src/main/java/com/v2ray/ang/ui/mobile/main/MainContract.kt',
+    'MainTestRequests.kt': 'src/main/java/com/v2ray/ang/ui/mobile/main/MainContract.kt',
+    'MainServiceEvent.kt': 'src/main/java/com/v2ray/ang/ui/mobile/main/MainContract.kt',
+    'MainUiState.kt': 'src/main/java/com/v2ray/ang/ui/mobile/main/MainContract.kt',
+    'MainDrawer.kt': 'src/main/java/com/v2ray/ang/ui/mobile/main/component/MainDrawer.kt',
+    'MainScreen.kt': 'src/main/java/com/v2ray/ang/ui/mobile/main/component/MainScreen.kt',
+    'MainBottomBar.kt': 'src/main/java/com/v2ray/ang/ui/mobile/main/component/MainBottomBar.kt',
+    'MainGroupTab.kt': 'src/main/java/com/v2ray/ang/ui/mobile/main/component/MainGroupTab.kt',
+    'MainTopBar.kt': 'src/main/java/com/v2ray/ang/ui/mobile/main/component/MainTopBar.kt',
+    'MainServerPager.kt': 'src/main/java/com/v2ray/ang/ui/mobile/main/component/MainServerPager.kt',
+    'MainServerRowModels.kt': 'src/main/java/com/v2ray/ang/ui/mobile/main/component/MainServerPager.kt',
+}
+
+
+def _src(name):
+    """The main-screen file [name], wherever upstream keeps it now."""
+    if name in MOVED:
+        path = APP / MOVED[name]
+        assert path.exists(), f'{name} is not at {MOVED[name]}'
+        return path
+    path = APP / 'src/main/java/com/v2ray/ang/ui/main' / name
+    assert path.exists(), f'{name} is not at ui/main'
+    return path
+
 # The unit tests live beside the module they test, and the path is derived rather than
 # written out: a literal C:/ path resolves to nothing on the Linux runner, and exists() then
 # reports a file that is present as one that is missing.
@@ -97,7 +127,7 @@ def check_the_score_survives_the_process_boundary():
         'the RealPingResult sent to the UI does not carry the score. It is written to storage a '
         'few lines above, which is what a whole-file search finds -- so the row and the sort '
         'would be reading different runs while the file still contains the string.')
-    vm = (APP / 'src/main/java/com/v2ray/ang/ui/main/MainViewModel.kt').read_text('utf-8')
+    vm = (_src('MainViewModel.kt')).read_text('utf-8')
     assert 'score = result.score' in vm, (
         'the ViewModel does not take the score the result carried. Recomputing it here is the '
         'reconstruction the DTO field exists to avoid.')
@@ -112,7 +142,7 @@ def check_clearing_a_test_clears_the_verdict_it_produced():
     # Every site that zeroes the delay, in both files, checked by counting rather than by name:
     # the re-test path has three of them (the visible state, the rows and the group cache) and
     # naming them means a fourth added later is not covered.
-    vm = (APP / 'src/main/java/com/v2ray/ang/ui/main/MainViewModel.kt').read_text('utf-8')
+    vm = (_src('MainViewModel.kt')).read_text('utf-8')
     # one pattern, not two: 'testDelayMillis = 0' is a prefix of '= 0L', so counting both counts
     # every site twice and the comparison below is off by exactly the number of sites
     vm_clears = len(re.findall(r'testDelayMillis = 0L?\b', vm))
@@ -127,7 +157,7 @@ def check_clearing_a_test_clears_the_verdict_it_produced():
 
     for name, source in (
         ('clearAllTestDelayResults', APP / 'src/main/java/com/v2ray/ang/handler/MmkvManager.kt'),
-        ('fun testAllRealPing', APP / 'src/main/java/com/v2ray/ang/ui/main/MainViewModel.kt'),
+        ('fun testAllRealPing', _src('MainViewModel.kt')),
     ):
         text = source.read_text('utf-8')
         i = text.find(name)
@@ -154,7 +184,7 @@ def check_the_row_shows_what_the_test_learned():
     Storing the spread and the loss without rendering them leaves the sort reordering a list on a
     measurement the user cannot see, which is indistinguishable from the list being wrong.
     """
-    pager = (APP / 'src/main/java/com/v2ray/ang/ui/main/MainServerPager.kt').read_text('utf-8')
+    pager = (_src('MainServerPager.kt')).read_text('utf-8')
     for res, field in (
         ('R.string.server_test_jitter_value', 'testJitterMillis'),
         ('R.string.server_test_delivery_value', 'testLossPercent'),
@@ -380,7 +410,7 @@ def verify():
         text = next((c.read_text(encoding='utf-8') for c in candidates if c.exists()), None)
         assert text is not None, f'adaptive icon {name} missing'
         assert '@drawable/ic_ning_monochrome' in text
-    drawer = (APP / 'src/main/java/com/v2ray/ang/ui/main/MainDrawer.kt').read_text(encoding='utf-8')
+    drawer = (_src('MainDrawer.kt')).read_text(encoding='utf-8')
     assert 'R.drawable.ic_ning_logo' in drawer
     check_the_release_tag_is_placed_on_a_ref_github_will_accept()
     check_the_sync_merges_the_branch_upstream_actually_publishes_from()
@@ -474,7 +504,7 @@ def check_fork_feature_files():
         'src/main/java/com/v2ray/ang/handler/ServerFlaggedLookup.kt',
         'src/main/java/com/v2ray/ang/handler/ProfileCountry.kt',
         'src/main/java/com/v2ray/ang/handler/ServerCountryLookup.kt',
-        'src/main/java/com/v2ray/ang/ui/main/RiskBadge.kt',
+        _src('RiskBadge.kt'),
     ):
         assert (APP / name).exists(), f'fork feature file lost in merge: {name}'
     for name in ('risk_strings.xml', 'flag_strings.xml'):
@@ -487,7 +517,7 @@ def check_a_measured_delay_resolves_the_flags():
     the test result. Before this the only trigger was a background pass that walked the page one
     rate-limited address at a time, which is why the flag never appeared where it was expected.
     """
-    vm = (APP / 'src/main/java/com/v2ray/ang/ui/main/MainViewModel.kt').read_text('utf-8')
+    vm = (_src('MainViewModel.kt')).read_text('utf-8')
     flush = re.search(r'private suspend fun flushPendingTestResults(.*?)\n    \}', vm, re.S)
     assert flush, 'the delay-result flush is gone'
     assert 'resolveLookupsFor(' in flush.group(1), (
@@ -559,7 +589,7 @@ def check_no_silent_catch_where_the_user_is_waiting():
     covers the two paths where a user taps and waits: the row measurement and the probe. A catch
     that reports stays allowed; a catch that does not is what hides a broken button.
     """
-    vm = (APP / "src/main/java/com/v2ray/ang/ui/main/MainViewModel.kt").read_text("utf-8")
+    vm = (_src("MainViewModel.kt")).read_text("utf-8")
     i = vm.find("fun measureCountryOf(")
     assert i > 0, "the row measurement is gone; the button would do nothing and nothing would say so"
     body = vm[i:vm.find("\n    }", i)]
@@ -850,7 +880,7 @@ def check_no_logging_survives_in_a_path_a_unit_test_constructs():
     The check is on the constructor, not on logging in general: the collectors below it log on
     their own coroutines, which a unit test never reaches.
     """
-    vm = APP / "src/main/java/com/v2ray/ang/ui/main/MainViewModel.kt"
+    vm = _src("MainViewModel.kt")
     text = vm.read_text("utf-8")
     start = text.index("    init {")
     # the init block runs to the closing brace at this indent, not to the first one: a nested
@@ -886,8 +916,8 @@ def check_a_modifier_extension_is_imported_not_a_member():
     """
     watched = ("height", "width", "fillMaxHeight", "fillMaxWidth", "fillMaxSize", "wrapContentSize",
                "offset", "alpha", "zIndex", "aspectRatio", "drawBehind", "graphicsLayer", "border")
-    files = [APP / "src/main/java/com/v2ray/ang/ui/main/CountryBadge.kt",
-             APP / "src/main/java/com/v2ray/ang/ui/main/MainServerPager.kt",
+    files = [_src("CountryBadge.kt"),
+             _src("MainServerPager.kt"),
              APP / "src/main/java/com/v2ray/ang/handler/ExitCountryProbe.kt"]
     for src in files:
         if not src.exists():
@@ -913,7 +943,7 @@ def check_every_modifier_extension_used_is_imported():
     the test result. Before this the only trigger was a background pass that walked the page one
     rate-limited address at a time, which is why the flag never appeared where it was expected.
     """
-    vm = (APP / 'src/main/java/com/v2ray/ang/ui/main/MainViewModel.kt').read_text('utf-8')
+    vm = (_src('MainViewModel.kt')).read_text('utf-8')
     flush = re.search(r'private suspend fun flushPendingTestResults(.*?)\n    \}', vm, re.S)
     assert flush, 'the delay-result flush is gone'
     assert 'resolveLookupsFor(' in flush.group(1), (
@@ -926,12 +956,12 @@ def check_the_bottom_bar_is_the_original_one():
     and a flag in it put the running connection's exit country where the user reads each profile's
     own location. It is back to the upstream shape: one button, no flag.
     """
-    bar = (APP / 'src/main/java/com/v2ray/ang/ui/main/MainBottomBar.kt').read_text('utf-8')
+    bar = (_src('MainBottomBar.kt')).read_text('utf-8')
     assert 'SmallFloatingActionButton' not in bar, 'a second button is back in the bottom bar'
     assert 'CountryBadge' not in bar, 'a flag is back in the bottom bar'
     assert 'exitCountryCode' not in bar, 'the bottom bar takes an exit country again'
     assert 'MainAction.RefreshFlags' not in bar, 'the bottom bar dispatches a refresh again'
-    screen = (APP / 'src/main/java/com/v2ray/ang/ui/main/MainScreen.kt').read_text('utf-8')
+    screen = (_src('MainScreen.kt')).read_text('utf-8')
     assert 'CountryBadge' not in screen, 'the screen still asks the bottom bar for a flag'
     assert 'isRefreshingFlags' not in screen, 'the screen still wires a flag-refresh state'
     assert 'MainAction.ToggleService' in bar, 'the bottom bar lost the connect control'
@@ -946,14 +976,14 @@ def check_a_latency_test_also_resolves_the_flags():
     flags as part of the same action. A pass on a timer of its own stays behind, which is the
     state the flags were actually in.
     """
-    vm = (APP / 'src/main/java/com/v2ray/ang/ui/main/MainViewModel.kt').read_text('utf-8')
+    vm = (_src('MainViewModel.kt')).read_text('utf-8')
     for action in ('MainAction.TestAllServers', 'MainAction.TestRealAllServers'):
         line = re.search(re.escape(action) + r' -> (.*)', vm)
         assert line, f'{action} has no handler'
         assert 'refreshFlags()' in line.group(1), (
             f'{action} measures delays but does not resolve the flags, so the page keeps a '
             'verdict from before the measurement')
-    contract = (APP / 'src/main/java/com/v2ray/ang/ui/main/MainContract.kt').read_text('utf-8')
+    contract = (_src('MainContract.kt')).read_text('utf-8')
     assert 'RefreshFlags' not in contract, 'the separate refresh action is back in the contract'
     assert 'RefreshFlags' not in vm, 'the separate refresh action is back'
 
@@ -963,7 +993,7 @@ def check_the_flag_walk_is_concurrent():
     The walk was the bottleneck, not the network: the lookups are rate limited, so 128 rows came
     to hours. It has to overlap a bounded number of them and stay bounded.
     """
-    batch = (APP / 'src/main/java/com/v2ray/ang/ui/main/FlagBatch.kt').read_text('utf-8')
+    batch = (_src('FlagBatch.kt')).read_text('utf-8')
     assert 'Semaphore' in batch, 'the walk is unbounded again'
     assert 'async' in batch, 'the lookups no longer overlap'
     assert 'FLAG_LOOKUP_CONCURRENCY' in batch, 'the concurrency bound is gone'
@@ -1010,7 +1040,7 @@ def check_a_measured_delay_forces_a_fresh_lookup():
     it called resolve without forcing, so it replayed a verdict cached before the measurement.
     Both left the row showing whatever it already had.
     """
-    vm = (APP / "src/main/java/com/v2ray/ang/ui/main/MainViewModel.kt").read_text("utf-8")
+    vm = (_src("MainViewModel.kt")).read_text("utf-8")
     # Slice to the next top-level declaration: a lazy regex stops at the first closing brace,
     # which lands inside a lambda and silently reads a truncated body as a missing walk.
     start = vm.index("private fun resolveLookupsFor(")
@@ -1126,7 +1156,7 @@ def check_the_connect_button_is_blue_and_ping_is_untouched():
     # The flag tints are pinned in check_the_documented_colour_exceptions_hold(). Only two of the
     # four are palette members: safe is the latency green by the user's instruction, and only
     # caution and unknown are anchors.
-    risk = (APP / "src/main/java/com/v2ray/ang/ui/main/RiskBadge.kt").read_text("utf-8")
+    risk = (_src("RiskBadge.kt")).read_text("utf-8")
     assert "Color(0xFFFED766)" in risk, "the caution flag is not on the palette"
     assert "Color(0xFF696773)" in risk, "the unknown flag is not on the palette"
 
@@ -1717,7 +1747,7 @@ def check_no_test_file_carries_an_import_it_does_not_use_or_a_type_it_cannot_see
     assertion -- which is the only reason it was caught at all. A signature change is exactly the
     kind of edit a reviewer reads past, so the callers are checked here rather than trusted.
     """
-    queue = (APP / "src/main/java/com/v2ray/ang/ui/main/MainTestRequests.kt").read_text("utf-8")
+    queue = (_src("MainTestRequests.kt")).read_text("utf-8")
     assert "fun completeCurrent(id: String): Completed?" in queue, (
         "completeCurrent must return Completed? so a completed test with no server is "
         "distinguishable from a reply for a test that was already replaced")
@@ -1925,7 +1955,7 @@ def check_a_row_flag_does_not_depend_on_a_running_service():
     assert placeholder in lookup, (
         "the provider is no longer asked about a specific address, so a direct request would "
         "return the caller's country -- the panel's question, not this one")
-    vm = (APP / "src/main/java/com/v2ray/ang/ui/main/MainViewModel.kt").read_text("utf-8")
+    vm = (_src("MainViewModel.kt")).read_text("utf-8")
     assert "tunnelPort = {" not in vm, (
         "the production wiring passes a tunnel port again, so the flag will go back to failing "
         "while the app is disconnected")
@@ -1998,7 +2028,7 @@ def check_a_failed_lookup_reports_why_it_failed():
             "the label " + reason + " is gone, so this failure is once again indistinguishable from "
             "the others and the reason list will under-report what went wrong")
     # The reason has to reach the log, not stop at the seam.
-    vm = (APP / "src/main/java/com/v2ray/ang/ui/main/MainViewModel.kt").read_text("utf-8")
+    vm = (_src("MainViewModel.kt")).read_text("utf-8")
     assert "why=" in vm, (
         "the reasons are collected but never printed, so the device still cannot show why a lookup "
         "failed and the next diagnosis will be another guess")
@@ -2028,7 +2058,7 @@ def check_flag_diagnostics_use_a_level_that_survives_the_default():
     default = m.group(1).upper().replace("WARNING", "WARN")
     # Log.VERBOSE 2, DEBUG 3, INFO 4, WARN 5, ERROR 6, ASSERT 7
     floor = {"VERBOSE": 2, "DEBUG": 3, "INFO": 4, "WARN": 5, "ERROR": 6, "ASSERT": 7}[default]
-    vm = (APP / "src/main/java/com/v2ray/ang/ui/main/MainViewModel.kt").read_text("utf-8")
+    vm = (_src("MainViewModel.kt")).read_text("utf-8")
     # Every diagnostic on the flag path, found by message rather than by a sampled list, so a new
     # one cannot bypass the check by being unnamed here.
     # Count the call sites by their message, not by scanning forward from the call: the messages
@@ -2069,7 +2099,7 @@ def check_the_flag_path_says_where_it_stops():
     refreshFlags had no recorder at all, so a manual ping -- the one action a user takes when they
     expect a row to change -- was silent even after the walk was instrumented.
     """
-    vm = (APP / "src/main/java/com/v2ray/ang/ui/main/MainViewModel.kt").read_text("utf-8")
+    vm = (_src("MainViewModel.kt")).read_text("utf-8")
     for line, why in (
         ("flag init: verdict walk on group",
          "nothing records whether the flag collectors ran at all, which is the first question "
@@ -2116,8 +2146,8 @@ def check_the_flag_path_records_without_depending_on_the_settings_store():
     shape, so neither can reintroduce the crash.
     """
     country = (APP / "src/main/java/com/v2ray/ang/handler/ServerCountryLookup.kt").read_text("utf-8")
-    batch = (APP / "src/main/java/com/v2ray/ang/ui/main/FlagBatch.kt").read_text("utf-8")
-    vm = (APP / "src/main/java/com/v2ray/ang/ui/main/MainViewModel.kt").read_text("utf-8")
+    batch = (_src("FlagBatch.kt")).read_text("utf-8")
+    vm = (_src("MainViewModel.kt")).read_text("utf-8")
 
     for name, src in (("ServerCountryLookup", country), ("FlagBatch", batch)):
         body = re.sub(r"/\*.*?\*/", " ", src, flags=re.S)
@@ -2169,7 +2199,7 @@ def check_a_flag_walk_survives_its_own_publish():
     The failure is invisible in a diff because the code reads correctly, and the visible symptom
     (a blank flag) points at the provider, the parser and the row model, none of which were wrong.
     """
-    vm = (APP / "src/main/java/com/v2ray/ang/ui/main/MainViewModel.kt").read_text("utf-8")
+    vm = (_src("MainViewModel.kt")).read_text("utf-8")
     slots = set()
     for name in ("collectServerFlags", "collectServerCountries"):
         i = vm.index("private fun " + name)
@@ -2220,7 +2250,7 @@ def check_the_documented_colour_exceptions_hold():
     m = re.search(r"dividerColorDark = Color\(0x[0-9A-Fa-f]{2}([0-9A-Fa-f]{6})\)", theme)
     assert m and m.group(1).upper() == "424242", "the dark row separator left 424242"
 
-    risk = (APP / "src/main/java/com/v2ray/ang/ui/main/RiskBadge.kt").read_text("utf-8")
+    risk = (_src("RiskBadge.kt")).read_text("utf-8")
     m = re.search(r"RiskLevel\.SAFE -> Color\(0x[0-9A-Fa-f]{2}([0-9A-Fa-f]{6})\)", risk)
     assert m, "the safe verdict lost its colour"
     assert m.group(1).upper() == "009966", (
@@ -2229,8 +2259,8 @@ def check_the_documented_colour_exceptions_hold():
         "another accent rather than as an answer.")
 
     # Both gold markers come from one constant, and it has to be the darkened gold, not FED766.
-    pager = (APP / "src/main/java/com/v2ray/ang/ui/main/MainServerPager.kt").read_text("utf-8")
-    tab = (APP / "src/main/java/com/v2ray/ang/ui/main/MainGroupTab.kt").read_text("utf-8")
+    pager = (_src("MainServerPager.kt")).read_text("utf-8")
+    tab = (_src("MainGroupTab.kt")).read_text("utf-8")
     gold = "AD9245"
     assert re.search(r"SelectedRowGold = Color\(0x[0-9A-Fa-f]{2}" + gold + r"\)", pager), (
         "the selected row marker is not the palette gold; it must be #" + gold)
@@ -2387,11 +2417,11 @@ def check_the_row_has_one_flag_slot():
     The row needs a single slot that fills in place: nothing while the lookup is outstanding, the
     real flag once it answers, and the verdict only when it is worth interrupting for.
     """
-    badge = (APP / 'src/main/java/com/v2ray/ang/ui/main/CountryBadge.kt').read_text('utf-8')
+    badge = (_src('CountryBadge.kt')).read_text('utf-8')
     assert 'fun ServerFlagSlot(' in badge, 'the single flag slot is gone'
     slot = badge[badge.index('fun ServerFlagSlot('):]
     assert 'ProfileCountry.flagAsset(code)' in slot, 'the slot no longer fills from a country'
-    pager = (APP / 'src/main/java/com/v2ray/ang/ui/main/MainServerPager.kt').read_text('utf-8')
+    pager = (_src('MainServerPager.kt')).read_text('utf-8')
     # The call now names its arguments, because the slot grew the two a measurement needs.
     # Matching the positional form would fail a file that is correct, which is worse than not
     # checking: a guard that cries wolf gets ignored, and then it catches nothing.
@@ -2431,13 +2461,13 @@ def check_the_flag_path_is_covered_by_a_real_test():
             'the real one does')
     # A resolved verdict used to be dropped by the next list rebuild, so the badge fell back to
     # "unchecked" right after resolving. The carry-over and its test have to stay.
-    carry = APP / 'src/main/java/com/v2ray/ang/ui/main/RowLookupCarryOver.kt'
+    carry = _src('RowLookupCarryOver.kt')
     assert carry.exists(), 'the row carry-over is gone; a rebuild drops the verdict again'
     body = carry.read_text('utf-8')
     assert 'serverCountryCode = old.serverCountryCode' in body, 'the location flag is dropped on rebuild'
     assert 'flagStatus = old.flagStatus' in body, (
         'the reputation verdict is dropped on rebuild, so a resolved row falls back to "unchecked"')
-    view_model = (APP / 'src/main/java/com/v2ray/ang/ui/main/MainViewModel.kt').read_text('utf-8')
+    view_model = (_src('MainViewModel.kt')).read_text('utf-8')
     assert 'RowLookupCarryOver.carry(' in view_model, (
         'the list rebuild no longer uses the carry-over, so lookups are lost on every update')
     carry_test = ROOT / 'V2rayNG/app/src/test/java/com/v2ray/ang/ui/main/RowLookupCarryOverTest.kt'

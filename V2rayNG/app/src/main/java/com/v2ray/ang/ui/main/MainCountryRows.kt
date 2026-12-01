@@ -2,6 +2,7 @@ package com.v2ray.ang.ui.main
 
 import com.v2ray.ang.handler.FlagStatus
 import com.v2ray.ang.handler.ProfileCountry
+import com.v2ray.ang.ui.mobile.main.component.ServerRowUiModel
 
 /**
  * Fill the location flag for a row the verdict did not cover. The verdict is authoritative: it

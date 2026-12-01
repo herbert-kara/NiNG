@@ -7,6 +7,7 @@ import com.v2ray.ang.handler.FlagStatus
 import com.v2ray.ang.handler.ProfileCountry
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
+import com.v2ray.ang.ui.mobile.main.component.ServerRowUiModel
 
 class MainCountryRowsTest {
     private fun row(guid: String = "a", server: String = "8.8.8.8") = ServerRowUiModel(

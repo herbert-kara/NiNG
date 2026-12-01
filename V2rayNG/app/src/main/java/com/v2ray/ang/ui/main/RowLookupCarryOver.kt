@@ -1,5 +1,7 @@
 package com.v2ray.ang.ui.main
 
+import com.v2ray.ang.ui.mobile.main.component.ServerRowUiModel
+
 
 /**
  * Row identity across a list rebuild.

@@ -21,13 +21,13 @@ android {
         applicationId = "com.herbertkara.ning"
         minSdk = 29
         targetSdk = 37
-        versionCode = 761
-        // Upstream renamed the property and is now on 2.4.1. Keep the -ning scheme: the release
+        versionCode = 763
+        // Upstream renamed the property and is now on 2.4.3. Keep the -ning scheme: the release
         // workflow derives tags and APK filenames from it, so adopting the upstream name would
         // silently drop the fork's version suffix.
         versionName = (project.findProperty("ningVersion") as? String)
             ?: (project.findProperty("pattngVersion") as? String)?.takeIf { !it.contains("-ning") }
-            ?: "2.4.1-ning.1"
+            ?: "2.4.3-ning.1"
 
         val abiFilterList = (properties["ABI_FILTERS"] as? String)?.split(';')
         splits {
@@ -156,7 +156,8 @@ android {
             "ar",
             "az",
             "bn",
-            "bqi-rIR"
+            "bqi-rIR",
+            "pt-rBR"
         )
     }
 
@@ -221,6 +222,7 @@ dependencies {
     // AndroidX Lifecycle and Architecture Components
     implementation(libs.lifecycle.viewmodel.ktx)
     implementation(libs.lifecycle.runtime.ktx)
+    implementation(libs.lifecycle.viewmodel.compose)
 
     // Background Task Libraries
     implementation(libs.work.runtime.ktx)
