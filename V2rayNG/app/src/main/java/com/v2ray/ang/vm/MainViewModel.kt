@@ -680,7 +680,9 @@ class MainViewModel(
         measuringCountries.add(guid)
         viewModelScope.launch {
             try {
-                val code = ExitCountryProbe.countryOf(application, guid)
+                // The application from the ViewModel base: `application` is private in AndroidViewModel,
+                // so a member function reaches it through the accessor.
+                val code = ExitCountryProbe.countryOf(getApplication<Application>(), guid)
                 if (code != null) applyMeasuredCountry(guid, code)
             } catch (e: CancellationException) {
                 throw e
