@@ -28,8 +28,12 @@ MOVED = {
 }
 
 
+MOVED['src/main/java/com/v2ray/ang/ui/compose/Theme.kt'] = \
+    'src/main/java/com/v2ray/ang/ui/mobile/compose/Theme.kt'
+
+
 def _src(name):
-    """The main-screen file [name], wherever upstream keeps it now."""
+    """A source file by name or by the path it had before the reorg, wherever upstream keeps it now."""
     if name in MOVED:
         path = APP / MOVED[name]
         assert path.exists(), f'{name} is not at {MOVED[name]}'
@@ -1127,7 +1131,7 @@ def check_the_palette_is_the_whole_theme():
     everything else was asked to become the nearest member of the palette. A stray literal is how
     the old orange creeps back in one component at a time.
     """
-    theme = (APP / "src/main/java/com/v2ray/ang/ui/compose/Theme.kt").read_text("utf-8")
+    theme = (_src("src/main/java/com/v2ray/ang/ui/compose/Theme.kt")).read_text("utf-8")
     for lit in re.findall(r"Color[(]0x[0-9A-Fa-f]{8}[)]", theme):
         rgb = re.sub(r"[^0-9A-Fa-f]", "", lit)[-6:].upper()
         if rgb in PALETTE or rgb in ALLOWED_OUTSIDE or rgb in SCALED_ACCEPTED:
@@ -1143,7 +1147,7 @@ def check_the_connect_button_is_blue_and_ping_is_untouched():
     They are semantic, not decorative, so a palette sweep that moves them silently changes what a
     row means rather than how it looks.
     """
-    theme = (APP / "src/main/java/com/v2ray/ang/ui/compose/Theme.kt").read_text("utf-8")
+    theme = (_src("src/main/java/com/v2ray/ang/ui/compose/Theme.kt")).read_text("utf-8")
     def val_of(name):
         m = re.search(r"val " + name + r" = Color[(]0x[0-9A-Fa-f]{2}([0-9A-Fa-f]{6})[)]", theme)
         return m.group(1).upper() if m else None
@@ -2241,7 +2245,7 @@ def check_the_documented_colour_exceptions_hold():
     selected row and the group tab are gold. The gold is the palette hue darkened to 3:1, because
     FED766 on white is 1.4:1 and a 4dp bar or a 2dp underline would simply not be visible.
     """
-    theme = (APP / "src/main/java/com/v2ray/ang/ui/compose/Theme.kt").read_text("utf-8")
+    theme = (_src("src/main/java/com/v2ray/ang/ui/compose/Theme.kt")).read_text("utf-8")
     m = re.search(r"dividerColorLight = Color\(0x[0-9A-Fa-f]{2}([0-9A-Fa-f]{6})\)", theme)
     assert m, "the light row separator lost its constant"
     assert m.group(1).upper() == "E0E0E0", (
@@ -2377,7 +2381,7 @@ def check_theme_pairs_stay_readable():
     result rather than assume the anchors work together. Red is exempt: it is a status colour with
     no palette member, so its pair is the closest the palette allows.
     """
-    theme = (APP / "src/main/java/com/v2ray/ang/ui/compose/Theme.kt").read_text("utf-8")
+    theme = (_src("src/main/java/com/v2ray/ang/ui/compose/Theme.kt")).read_text("utf-8")
     # Parsed line by line on purpose: a regex over the whole scheme block is brittle, because the
     # body is full of nested parentheses and a colour pattern matches happily across a boundary.
     schemes = {}
