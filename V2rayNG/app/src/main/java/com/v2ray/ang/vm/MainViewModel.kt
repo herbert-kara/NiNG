@@ -765,13 +765,11 @@ class MainViewModel(
             // timer of their own that can be minutes behind the measurement.
             MainAction.TestAllServers -> { refreshFlags(); testAllRealPing(true) }
             MainAction.TestRealAllServers -> { refreshFlags(); testAllRealPing() }
-            MainAction.CancelTesting -> cancelAllPing()
             MainAction.RemoveAllServers -> removeAllServerAsync()
             MainAction.RemoveDuplicateServers -> removeDuplicateServerAsync()
             MainAction.RemoveInvalidServers -> removeInvalidServerAsync()
             MainAction.SortByTestResults -> sortByTestResultsAsync()
-            MainAction.UpdateSubscriptions -> updateSubscriptions()
-            is MainAction.UpdateGroupSubscription -> updateSubscriptions(action.groupId)
+            MainAction.UpdateSubscriptions -> updateSubscriptionsOnly(uiState.value.selectedGroupId.ifEmpty { null })
             MainAction.ExportAll -> exportAllAsync()
             is MainAction.SelectGroup -> subscriptionIdChanged(action.groupId)
             is MainAction.SelectServer -> updateSelectedGuid(action.guid)
@@ -1108,13 +1106,14 @@ class MainViewModel(
         }
     }
 
-
-
-    private fun updateSubscriptions(subId: String = uiState.value.selectedGroupId) {
-        SubscriptionUpdateViewModel(app).updateSubscriptions(
+    fun updateSubscriptionsOnly(subId: String? = null) {
+        SubscriptionUpdateViewModel(app).updateSubscriptionsOnly(
             subId = subId,
             onLoadingStateChanged = { loading -> setLoading(loading) },
-            onUpdated = { setupGroupTab(forceRefresh = true) }
+            onUpdated = {
+                onAction(MainAction.RefreshGroups)
+                refreshSelectedGuid()
+            }
         )
     }
 
@@ -1733,7 +1732,6 @@ class MainViewModel(
         subscriptionId: String,
         updateUI: Boolean
     ): Pair<Int, Int> = dataSource.importBatchConfig(server, subscriptionId, updateUI)
-
 
 
     private fun shareNonCustomConfigsToClipboard(guids: List<String>): Int =

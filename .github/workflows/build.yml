@@ -57,6 +57,7 @@ jobs:
       with:
         submodules: 'recursive'
         fetch-depth: '0'
+        persist-credentials: false
 
     - name: Setup Android SDK
       uses: android-actions/setup-android@v4
@@ -215,6 +216,8 @@ jobs:
     # went green, sign-and-release skipped in 0s, no release). Both triggers declare release_tag,
     # so a non-empty tag is the whole condition.
     if: inputs.release_tag != ''
+    permissions:
+      contents: write # upload-release-action uploads the APKs, their signatures and the public key to the release
     # A job's env does not inherit another job's env. This job compiles native code and reads
     # the native cache keys, so the pins the build job exports have to be repeated here; an
     # empty RUST_TOOLCHAIN makes dtolnay/rust-toolchain fail with an unhelpful error.
