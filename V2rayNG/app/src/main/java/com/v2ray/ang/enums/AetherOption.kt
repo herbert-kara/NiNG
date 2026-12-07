@@ -29,6 +29,12 @@ enum class AetherProtocol(val type: String, val core: String = type) {
     /** Whether the two hops must be different addresses, as the core requires of WARP-in-WARP and MASQUE-in-MASQUE. */
     val distinctHops: Boolean get() = this == GOOL || this == MIM
 
+    /**
+     * PattNG: [WIREGUARD] for every protocol the MASQUE carrier runs, since Cloudflare's edge answers a MASQUE
+     * connect-ip request with 400 and such a tunnel never comes up; the protocol itself otherwise.
+     */
+    val withoutMasque: AetherProtocol get() = if (overMasque) WIREGUARD else this
+
     companion object {
         fun fromString(type: String?) = entries.find { it.type == type } ?: WIREGUARD
     }

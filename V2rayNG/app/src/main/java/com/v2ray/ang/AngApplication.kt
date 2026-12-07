@@ -46,6 +46,10 @@ class AngApplication : Application() {
         // Ensure critical preference defaults are present in MMKV early
         SettingsManager.initApp(this)
 
+        // PattNG: a profile that asked for MASQUE builds no tunnel since Cloudflare's edge began answering its
+        // connect-ip request with 400; move those profiles to WireGuard before any core reads one.
+        MmkvManager.retireMasqueProtocols()
+
         // PattNG: the Aether cores of this process listen on the port of the settings.
         AetherCoreManager.listenPortSource = SettingsManager::getAetherListenPort
 

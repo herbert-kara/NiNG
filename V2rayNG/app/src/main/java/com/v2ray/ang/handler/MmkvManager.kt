@@ -13,6 +13,7 @@ import com.tencent.mmkv.MMKVHandler
 import com.tencent.mmkv.MMKVLogLevel
 import com.tencent.mmkv.MMKVRecoverStrategic
 import com.v2ray.ang.AppConfig.DEFAULT_SUBSCRIPTION_ID
+import com.v2ray.ang.AppConfig.PREF_AETHER_MASQUE_RETIRED
 import com.v2ray.ang.AppConfig.PREF_IS_BOOTED
 import com.v2ray.ang.AppConfig.PREF_ROUTING_RULESET
 import com.v2ray.ang.AppConfig.TAG
@@ -27,6 +28,8 @@ import com.v2ray.ang.dto.entities.SubscriptionCache
 import com.v2ray.ang.dto.entities.SubscriptionItem
 import com.v2ray.ang.dto.entities.SubscriptionUsageInfo
 import com.v2ray.ang.dto.entities.WebDavConfig
+import com.v2ray.ang.enums.AetherProtocol
+import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.moveGuid
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.LogUtil
@@ -270,6 +273,39 @@ object MmkvManager {
         return allServers
     }
 
+
+    /**
+     * PattNG: Cloudflare's edge now answers the connect-ip request of aether's MASQUE path with 400, so a profile that
+     * asked for MASQUE — or for MIM or WireGuard-over-MASQUE, which that carrier runs — never built a tunnel and read as
+     * «the core does not connect». Move those profiles to WireGuard once, keeping their endpoint and their keys, and
+     * record it in [PREF_AETHER_MASQUE_RETIRED]: a profile the user sets back to MASQUE afterwards keeps that choice, so
+     * this must not run again on the next start.
+     */
+    fun retireMasqueProtocols() {
+        if (settingsStorage.decodeBool(PREF_AETHER_MASQUE_RETIRED, false)) {
+            return
+        }
+
+        var moved = 0
+        decodeAllServerList().forEach { guid ->
+            val config = decodeServerConfig(guid) ?: return@forEach
+            if (config.configType != EConfigType.AETHER) {
+                return@forEach
+            }
+            val protocol = AetherProtocol.fromString(config.aetherProtocol)
+            if (protocol == protocol.withoutMasque) {
+                return@forEach
+            }
+            config.aetherProtocol = protocol.withoutMasque.type
+            encodeServerConfig(guid, config)
+            moved++
+        }
+
+        settingsStorage.encode(PREF_AETHER_MASQUE_RETIRED, true)
+        if (moved > 0) {
+            LogUtil.i(TAG, "Aether: $moved MASQUE profile(s) moved to WireGuard, which Cloudflare's edge still answers")
+        }
+    }
 
     /**
      * Decodes the server configuration.
