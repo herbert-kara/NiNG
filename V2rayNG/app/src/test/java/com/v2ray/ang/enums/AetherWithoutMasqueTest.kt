@@ -3,6 +3,8 @@ package com.v2ray.ang.enums
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
+import com.v2ray.ang.dto.AetherEndpoint
+
 /**
  * PattNG: the one-time move of MASQUE profiles to WireGuard, made when Cloudflare's edge began answering the connect-ip
  * request of aether's MASQUE path with 400 — such a profile never built a tunnel and read as «the core does not
@@ -24,5 +26,20 @@ class AetherWithoutMasqueTest {
     fun `the WireGuard carriers keep their own choice`() {
         assertEquals(AetherProtocol.WIREGUARD, AetherProtocol.WIREGUARD.withoutMasque)
         assertEquals(AetherProtocol.GOOL, AetherProtocol.GOOL.withoutMasque)
+    }
+
+    /**
+     * A pinned endpoint is dropped only when its port belongs to the MASQUE carrier: Cloudflare answers WireGuard on
+     * other ports, and a profile left pinned to 443 fails every attempt with «failed on forced peer».
+     */
+    @Test
+    fun `only the ports the MASQUE carrier answers on count as pinned`() {
+        assertEquals(true, AetherEndpoint.pinsMasquePort(443))
+        assertEquals(true, AetherEndpoint.pinsMasquePort(8443))
+        assertEquals(true, AetherEndpoint.pinsMasquePort(8095))
+        assertEquals(true, AetherEndpoint.pinsMasquePort(4443))
+        assertEquals(false, AetherEndpoint.pinsMasquePort(2408))
+        assertEquals(false, AetherEndpoint.pinsMasquePort(500))
+        assertEquals(false, AetherEndpoint.pinsMasquePort(null))
     }
 }

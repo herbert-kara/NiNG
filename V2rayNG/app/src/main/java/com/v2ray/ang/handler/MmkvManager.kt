@@ -14,6 +14,7 @@ import com.tencent.mmkv.MMKVLogLevel
 import com.tencent.mmkv.MMKVRecoverStrategic
 import com.v2ray.ang.AppConfig.DEFAULT_SUBSCRIPTION_ID
 import com.v2ray.ang.AppConfig.PREF_AETHER_MASQUE_RETIRED
+import com.v2ray.ang.AppConfig.PREF_AETHER_MASQUE_ENDPOINTS_CLEARED
 import com.v2ray.ang.AppConfig.PREF_IS_BOOTED
 import com.v2ray.ang.AppConfig.PREF_ROUTING_RULESET
 import com.v2ray.ang.AppConfig.TAG
@@ -28,6 +29,7 @@ import com.v2ray.ang.dto.entities.SubscriptionCache
 import com.v2ray.ang.dto.entities.SubscriptionItem
 import com.v2ray.ang.dto.entities.SubscriptionUsageInfo
 import com.v2ray.ang.dto.entities.WebDavConfig
+import com.v2ray.ang.dto.AetherEndpoint
 import com.v2ray.ang.enums.AetherProtocol
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.moveGuid
@@ -304,6 +306,41 @@ object MmkvManager {
         settingsStorage.encode(PREF_AETHER_MASQUE_RETIRED, true)
         if (moved > 0) {
             LogUtil.i(TAG, "Aether: $moved MASQUE profile(s) moved to WireGuard, which Cloudflare's edge still answers")
+        }
+    }
+
+    /**
+     * PattNG: the move above keeps a profile's endpoint, and an endpoint pinned for MASQUE (443, 8443, 8095, 4443) is one
+     * Cloudflare does not answer WireGuard on, so every attempt ended with «failed on forced peer: verify timeout». Drop
+     * such an endpoint from the profiles now on WireGuard, once, so the core scans for a WireGuard gateway instead.
+     */
+    fun clearMasqueEndpoints() {
+        if (settingsStorage.decodeBool(PREF_AETHER_MASQUE_ENDPOINTS_CLEARED, false)) {
+            return
+        }
+
+        var cleared = 0
+        decodeAllServerList().forEach { guid ->
+            val config = decodeServerConfig(guid) ?: return@forEach
+            if (config.configType != EConfigType.AETHER) {
+                return@forEach
+            }
+            if (AetherProtocol.fromString(config.aetherProtocol) != AetherProtocol.WIREGUARD) {
+                return@forEach
+            }
+            val endpoint = AetherEndpoint.of(config.server, config.serverPort) ?: return@forEach
+            if (!AetherEndpoint.pinsMasquePort(endpoint.port)) {
+                return@forEach
+            }
+            config.server = null
+            config.serverPort = null
+            encodeServerConfig(guid, config)
+            cleared++
+        }
+
+        settingsStorage.encode(PREF_AETHER_MASQUE_ENDPOINTS_CLEARED, true)
+        if (cleared > 0) {
+            LogUtil.i(TAG, "Aether: $cleared MASQUE endpoint(s) dropped from WireGuard profiles")
         }
     }
 

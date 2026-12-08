@@ -50,6 +50,9 @@ class AngApplication : Application() {
         // connect-ip request with 400; move those profiles to WireGuard before any core reads one.
         MmkvManager.retireMasqueProtocols()
 
+        // PattNG: and the endpoint those profiles pinned is a MASQUE one, which WireGuard never answers on.
+        MmkvManager.clearMasqueEndpoints()
+
         // PattNG: the Aether cores of this process listen on the port of the settings.
         AetherCoreManager.listenPortSource = SettingsManager::getAetherListenPort
 

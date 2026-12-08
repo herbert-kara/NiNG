@@ -6,6 +6,16 @@ data class AetherEndpoint(val host: String, val port: Int) {
 
     companion object {
 
+        /**
+         * The ports aether's MASQUE carrier answers on. Cloudflare does not speak WireGuard on them, so a profile that
+         * pinned one of them for MASQUE and was moved to WireGuard must drop it: otherwise the core ends every profile
+         * it tries with «failed on forced peer: verify timeout» and no tunnel ever comes up.
+         */
+        val MASQUE_PORTS = setOf(443, 8443, 8095, 4443)
+
+        /** Whether [port] belongs to the MASQUE carrier rather than to WireGuard. */
+        fun pinsMasquePort(port: Int?): Boolean = port != null && port in MASQUE_PORTS
+
         fun of(host: String?, port: String?): AetherEndpoint? {
             val address = host?.trim()?.removeSurrounding("[", "]")?.let(::canonicalAddress) ?: return null
             val number = port?.trim()?.let(::decimal)?.takeIf { it in 1..65535 } ?: return null

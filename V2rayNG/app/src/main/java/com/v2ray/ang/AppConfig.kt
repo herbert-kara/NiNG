@@ -95,6 +95,13 @@ object AppConfig {
      */
     const val PREF_AETHER_MASQUE_RETIRED = "pref_aether_masque_retired"
 
+    /**
+     * PattNG: set once the endpoint a moved profile pinned for MASQUE has been dropped, because Cloudflare does not
+     * speak WireGuard on those ports and the core failed every attempt with «failed on forced peer»; see
+     * MmkvManager.clearMasqueEndpoints.
+     */
+    const val PREF_AETHER_MASQUE_ENDPOINTS_CLEARED = "pref_aether_masque_endpoints_cleared"
+
     const val PREF_REMOTE_DNS = "pref_remote_dns"
     const val PREF_DOMESTIC_DNS = "pref_domestic_dns"
     const val PREF_DNS_VALIDATE_REGION = "pref_dns_validate_region"
