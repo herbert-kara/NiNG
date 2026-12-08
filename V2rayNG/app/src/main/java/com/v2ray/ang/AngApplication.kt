@@ -46,11 +46,12 @@ class AngApplication : Application() {
         // Ensure critical preference defaults are present in MMKV early
         SettingsManager.initApp(this)
 
-        // PattNG: a profile that asked for MASQUE builds no tunnel since Cloudflare's edge began answering its
-        // connect-ip request with 400; move those profiles to WireGuard before any core reads one.
-        MmkvManager.retireMasqueProtocols()
+        // PattNG: an earlier build moved the profiles that asked for MASQUE to WireGuard, on a 400 that came from one
+        // network's address rather than from the carrier; put them back before any core reads one.
+        MmkvManager.restoreMasqueProtocols()
 
-        // PattNG: and the endpoint those profiles pinned is a MASQUE one, which WireGuard never answers on.
+        // PattNG: and an endpoint pinned for MASQUE is a port WireGuard never answers on, so a profile still on
+        // WireGuard must not keep it.
         MmkvManager.clearMasqueEndpoints()
 
         // PattNG: the Aether cores of this process listen on the port of the settings.

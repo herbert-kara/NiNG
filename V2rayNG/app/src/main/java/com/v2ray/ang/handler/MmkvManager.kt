@@ -277,35 +277,33 @@ object MmkvManager {
 
 
     /**
-     * PattNG: Cloudflare's edge now answers the connect-ip request of aether's MASQUE path with 400, so a profile that
-     * asked for MASQUE — or for MIM or WireGuard-over-MASQUE, which that carrier runs — never built a tunnel and read as
-     * «the core does not connect». Move those profiles to WireGuard once, keeping their endpoint and their keys, and
-     * record it in [PREF_AETHER_MASQUE_RETIRED]: a profile the user sets back to MASQUE afterwards keeps that choice, so
-     * this must not run again on the next start.
+     * PattNG: undoes the move an earlier build made when Cloudflare's edge answered a MASQUE connect-ip request with 400
+     * from one network only. That refusal came from the caller's address, not from the carrier: MASQUE is answered as
+     * usual from a phone or a home line, and it is the carrier that gets through where WireGuard's UDP does not. So a
+     * profile the move left on WireGuard goes back to MASQUE once, and whatever the user set afterwards is kept.
      */
-    fun retireMasqueProtocols() {
-        if (settingsStorage.decodeBool(PREF_AETHER_MASQUE_RETIRED, false)) {
+    fun restoreMasqueProtocols() {
+        if (!settingsStorage.decodeBool(PREF_AETHER_MASQUE_RETIRED, false)) {
             return
         }
 
-        var moved = 0
+        var restored = 0
         decodeAllServerList().forEach { guid ->
             val config = decodeServerConfig(guid) ?: return@forEach
             if (config.configType != EConfigType.AETHER) {
                 return@forEach
             }
-            val protocol = AetherProtocol.fromString(config.aetherProtocol)
-            if (protocol == protocol.withoutMasque) {
+            if (AetherProtocol.fromString(config.aetherProtocol) != AetherProtocol.WIREGUARD) {
                 return@forEach
             }
-            config.aetherProtocol = protocol.withoutMasque.type
+            config.aetherProtocol = AetherProtocol.MASQUE.type
             encodeServerConfig(guid, config)
-            moved++
+            restored++
         }
 
-        settingsStorage.encode(PREF_AETHER_MASQUE_RETIRED, true)
-        if (moved > 0) {
-            LogUtil.i(TAG, "Aether: $moved MASQUE profile(s) moved to WireGuard, which Cloudflare's edge still answers")
+        settingsStorage.encode(PREF_AETHER_MASQUE_RETIRED, false)
+        if (restored > 0) {
+            LogUtil.i(TAG, "Aether: $restored profile(s) back on MASQUE, which this network answers")
         }
     }
 

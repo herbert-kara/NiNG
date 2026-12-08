@@ -89,9 +89,8 @@ object AppConfig {
     const val PREF_AETHER_KEYS_COMMAND = "pref_aether_keys_command"
 
     /**
-     * PattNG: set once the profiles that asked for MASQUE have been moved to WireGuard, because Cloudflare's edge began
-     * answering the connect-ip request of aether's MASQUE path with 400, so a MASQUE profile built no tunnel at all. A
-     * profile the user sets back to MASQUE afterwards stays as chosen; see MmkvManager.retireMasqueProtocols.
+     * PattNG: set while the profiles an earlier build moved off MASQUE have not been put back; see
+     * MmkvManager.restoreMasqueProtocols.
      */
     const val PREF_AETHER_MASQUE_RETIRED = "pref_aether_masque_retired"
 
