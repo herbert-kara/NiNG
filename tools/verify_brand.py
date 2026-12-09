@@ -1232,8 +1232,17 @@ def check_the_sources_have_no_defect_a_compiler_would_catch():
                 i = n if j < 0 else j + 2
                 continue
             if text[i:i + 3] == '"""':
+                # A raw string closes at a run of three or more quotes, and the run is
+                # consumed whole: `""""` closes the literal and opens a quote character,
+                # so searching for exactly three leaves a stray quote that swallows the
+                # rest of the file and reports every brace after it as unclosed.
                 j = text.find('"""', i + 3)
-                i = n if j < 0 else j + 3
+                if j < 0:
+                    break
+                k = j
+                while k < n and text[k] == '"':
+                    k += 1
+                i = k
                 continue
             if c == '"':
                 i += 1
@@ -1337,8 +1346,17 @@ def check_the_sources_have_no_defect_a_compiler_would_catch():
                 i = n if j < 0 else j + 2
                 continue
             if text[i:i + 3] == '"""':
+                # A raw string closes at a run of three or more quotes, and the run is consumed
+                # whole: `""""` closes the literal and opens a quote character, so searching for
+                # exactly three leaves a stray quote that swallows the rest of the file and
+                # reports every brace after it as unclosed.
                 j = text.find('"""', i + 3)
-                i = n if j < 0 else j + 3
+                if j < 0:
+                    break
+                k = j
+                while k < n and text[k] == '"':
+                    k += 1
+                i = k
                 continue
             if c == '"':
                 i += 1
