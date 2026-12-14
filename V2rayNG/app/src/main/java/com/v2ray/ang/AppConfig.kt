@@ -101,6 +101,12 @@ object AppConfig {
      */
     const val PREF_AETHER_MASQUE_ENDPOINTS_CLEARED = "pref_aether_masque_endpoints_cleared"
 
+    /**
+     * PattNG: set once the Aether profiles without an exit-node were given the exit-node of the profile the app was
+     * last on and the turbo scan; see MmkvManager.applyAetherExitDefaults.
+     */
+    const val PREF_AETHER_EXIT_DEFAULTS = "pref_aether_exit_defaults"
+
     const val PREF_REMOTE_DNS = "pref_remote_dns"
     const val PREF_DOMESTIC_DNS = "pref_domestic_dns"
     const val PREF_DNS_VALIDATE_REGION = "pref_dns_validate_region"

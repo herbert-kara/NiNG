@@ -54,6 +54,11 @@ class AngApplication : Application() {
         // WireGuard must not keep it.
         MmkvManager.clearMasqueEndpoints()
 
+        // PattNG: a MASQUE tunnel dialled straight out leaves Cloudflare in Iran and its balanced scan passes the
+        // latency test's budget; give an Aether profile with no exit-node the profile the app was last on and the
+        // turbo scan, once.
+        MmkvManager.applyAetherExitDefaults()
+
         // PattNG: the Aether cores of this process listen on the port of the settings.
         AetherCoreManager.listenPortSource = SettingsManager::getAetherListenPort
 

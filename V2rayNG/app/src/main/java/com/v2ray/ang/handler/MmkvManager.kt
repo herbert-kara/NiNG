@@ -15,6 +15,8 @@ import com.tencent.mmkv.MMKVRecoverStrategic
 import com.v2ray.ang.AppConfig.DEFAULT_SUBSCRIPTION_ID
 import com.v2ray.ang.AppConfig.PREF_AETHER_MASQUE_RETIRED
 import com.v2ray.ang.AppConfig.PREF_AETHER_MASQUE_ENDPOINTS_CLEARED
+import com.v2ray.ang.AppConfig.PREF_AETHER_EXIT_DEFAULTS
+import com.v2ray.ang.core.AetherExitDefaults
 import com.v2ray.ang.AppConfig.PREF_IS_BOOTED
 import com.v2ray.ang.AppConfig.PREF_ROUTING_RULESET
 import com.v2ray.ang.AppConfig.TAG
@@ -339,6 +341,40 @@ object MmkvManager {
         settingsStorage.encode(PREF_AETHER_MASQUE_ENDPOINTS_CLEARED, true)
         if (cleared > 0) {
             LogUtil.i(TAG, "Aether: $cleared MASQUE endpoint(s) dropped from WireGuard profiles")
+        }
+    }
+
+    /**
+     * PattNG: gives the Aether profiles that dial out directly (no exit-node) the exit-node of the profile the app was
+     * last on ([AetherExitDefaults]), and their balanced scan the turbo one, once. A MASQUE tunnel dialled straight out
+     * of an Iranian line leaves Cloudflare in Iran and blocked destinations stall through it, while the same tunnel
+     * through a foreign profile leaves abroad; the turbo scan also validates inside the latency test's 12 s budget
+     * where the balanced scan does not. Without a profile that can be an exit-node yet the migration leaves the
+     * profiles and the flag alone, so the next start tries again; what the user set on a profile is kept.
+     */
+    fun applyAetherExitDefaults() {
+        if (settingsStorage.decodeBool(PREF_AETHER_EXIT_DEFAULTS, false)) {
+            return
+        }
+
+        val entries = decodeAllServerList().mapNotNull { guid -> decodeServerConfig(guid)?.let { guid to it } }
+        if (entries.none { it.second.configType == EConfigType.AETHER }) {
+            return
+        }
+
+        val selected = getSelectServer()?.let { id -> entries.firstOrNull { it.first == id }?.second }
+        val node = AetherExitDefaults.nodeName(entries.map { it.second }, selected) ?: return
+
+        var updated = 0
+        entries.forEach { (guid, profile) ->
+            val rewritten = AetherExitDefaults.withDefaults(profile, node) ?: return@forEach
+            encodeServerConfig(guid, rewritten)
+            updated++
+        }
+
+        settingsStorage.encode(PREF_AETHER_EXIT_DEFAULTS, true)
+        if (updated > 0) {
+            LogUtil.i(TAG, "Aether: $updated profile(s) dial out through '$node' with the turbo scan")
         }
     }
 

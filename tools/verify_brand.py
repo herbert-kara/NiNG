@@ -428,6 +428,7 @@ def verify():
     check_the_new_strings_reach_every_locale_the_app_ships()
     check_no_user_visible_upstream_brand()
     check_fork_feature_files()
+    check_aether_exit_defaults_are_wired()
     check_a_modifier_extension_is_imported_not_a_member()
     check_no_logging_survives_in_a_path_a_unit_test_constructs()
     check_the_version_program_is_one_line_and_has_no_escapes()
@@ -499,6 +500,27 @@ def check_no_user_visible_upstream_brand():
             value = ''.join(item.itertext())
             assert not USER_VISIBLE.search(value), (
                 f'{file}: string {item.get("name")} shows the upstream brand: {value!r}')
+
+def check_aether_exit_defaults_are_wired():
+    """An Aether profile without an exit-node dialled straight out left Cloudflare in Iran and its balanced scan
+    passed the latency test's 12 s budget; the startup migration gives every such profile the profile the app was
+    last on and the turbo scan, once.
+
+    A migration that exists but nothing calls is the whole bug it was written to fix, so this asserts the call at
+    startup and the flag that keeps it from running twice.
+    """
+    app = (APP / 'src/main/java/com/v2ray/ang/AngApplication.kt').read_text('utf-8')
+    assert 'MmkvManager.applyAetherExitDefaults()' in app, (
+        'the Aether exit-node defaults migration is not called at startup, so no profile gets its exit-node')
+    mmkv = (APP / 'src/main/java/com/v2ray/ang/handler/MmkvManager.kt').read_text('utf-8')
+    assert 'fun applyAetherExitDefaults()' in mmkv, 'the Aether exit-node defaults migration is gone'
+    assert 'PREF_AETHER_EXIT_DEFAULTS' in mmkv, 'the migration has no once-only flag'
+    config = (APP / 'src/main/java/com/v2ray/ang/AppConfig.kt').read_text('utf-8')
+    assert 'const val PREF_AETHER_EXIT_DEFAULTS = "pref_aether_exit_defaults"' in config
+    defaults = (APP / 'src/main/java/com/v2ray/ang/core/AetherExitDefaults.kt').read_text('utf-8')
+    assert 'AetherScanMode.TURBO.type' in defaults and 'AetherScanMode.BALANCED.type' in defaults, (
+        'the migration no longer turns the default balanced scan to the turbo one')
+
 
 def check_fork_feature_files():
     # An upstream merge that resolved "cleanly" can still drop a file the fork owns, because
