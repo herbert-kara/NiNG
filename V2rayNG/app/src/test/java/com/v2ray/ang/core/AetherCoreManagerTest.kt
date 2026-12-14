@@ -919,7 +919,7 @@ class AetherCoreManagerTest {
         assertNull(valueAfter(arguments, "--exit-loc"))
         assertEquals("udp://1.1.1.1", valueAfter(arguments, "--ech-dns"))
         assertEquals("cloudflare-ech.com", valueAfter(arguments, "--ech-domain"))
-        assertEquals("chatgpt.com", valueAfter(arguments, "--masque-sni"))
+        assertEquals("www.chess.com", valueAfter(arguments, "--masque-sni"))
         assertEquals("127.0.0.1:10819", valueAfter(arguments, "--bind"))
         // The core of the session is still told to dial out through Xray.
         val session = AetherCore.of(crafted, 10819).through(10822)
@@ -951,9 +951,9 @@ class AetherCoreManagerTest {
     @Test
     fun theServerNameOfTheMasqueHandshakesReachesTheCoreOverMasqueAlone() {
         // The default is named as well, so that the command shows what is sent.
-        assertEquals("chatgpt.com", valueAfter(AetherCoreManager.buildArguments(profile(), 10819), "--masque-sni"))
+        assertEquals("www.chess.com", valueAfter(AetherCoreManager.buildArguments(profile(), 10819), "--masque-sni"))
         val blank = profile().copy(aetherMasqueSni = " ")
-        assertEquals("chatgpt.com", valueAfter(AetherCoreManager.buildArguments(blank, 10819), "--masque-sni"))
+        assertEquals("www.chess.com", valueAfter(AetherCoreManager.buildArguments(blank, 10819), "--masque-sni"))
 
         // A name of the profile's own, trimmed, on either carrier, on every protocol over MASQUE, and in a scan.
         val named = profile().copy(aetherMasqueSni = " consumer-masque.cloudflareclient.com ")
@@ -2044,13 +2044,17 @@ class AetherCoreManagerTest {
         val both = AetherCoreManager.buildArguments(via.copy(aetherPsiphon = "chain"), 10819)
         assertEquals("DE", valueAfter(both, "--handshake-via"))
         assertEquals("NL", valueAfter(both, "--psiphon-region"))
+        // Over IPv6 alone as well as over both.
+        val v6 = AetherCoreManager.buildArguments(via.copy(aetherIpVersion = AetherIpVersion.V6.type), 10819)
+        assertEquals("DE", valueAfter(v6, "--handshake-via"))
+        assertEquals("v6", valueAfter(v6, "--ip"))
+        assertEquals("cdn", valueAfter(v6, "--psiphon-mode"))
 
         // Where the core takes none, neither the region nor, without Psiphon, Psiphon's settings reach it.
         val none = listOf(
             via.copy(aetherTransport = AetherTransport.HTTP2.type),
             via.copy(aetherProtocol = AetherProtocol.WIREGUARD.type),
             via.copy(aetherProtocol = AetherProtocol.GOOL.type),
-            via.copy(aetherIpVersion = AetherIpVersion.V6.type),
             via.copy(aetherPsiphon = "reverse"),
             via.copy(aetherTor = "only"),
         )

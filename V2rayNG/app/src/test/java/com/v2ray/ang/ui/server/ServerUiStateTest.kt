@@ -489,11 +489,11 @@ class ServerUiStateTest {
     }
 
     @Test
-    fun theMasqueServerNameStartsAtChatgptComAndIsKeptWhateverTheProtocol() {
+    fun theMasqueServerNameStartsAtWwwChessComAndIsKeptWhateverTheProtocol() {
         val profile = ProfileItem.create(EConfigType.AETHER)
         val state = ServerUiState.from(profile)
         // Shown filled in, before anything is set.
-        assertEquals("chatgpt.com", state.aetherMasqueSni)
+        assertEquals("www.chess.com", state.aetherMasqueSni)
 
         state.aetherMasqueSni = "consumer-masque.cloudflareclient.com"
         for (protocol in AetherProtocol.entries) {
@@ -506,7 +506,7 @@ class ServerUiStateTest {
         // A field left empty is the default again.
         state.aetherMasqueSni = " "
         assertNull(state.toProfileItem(profile).aetherMasqueSni)
-        assertEquals("chatgpt.com", ServerUiState.from(state.toProfileItem(profile)).aetherMasqueSni)
+        assertEquals("www.chess.com", ServerUiState.from(state.toProfileItem(profile)).aetherMasqueSni)
         // Only an Aether profile carries one.
         val vless = ServerUiState.from(ProfileItem.create(EConfigType.VLESS))
         assertNull(vless.toProfileItem(ProfileItem.create(EConfigType.VLESS)).aetherMasqueSni)
@@ -673,10 +673,15 @@ class ServerUiStateTest {
         assertNull(stored.aetherPsiphonRegion)
         assertEquals("DE", ServerUiState.from(stored).aetherHandshakeVia)
 
-        // Over HTTP/2, over IPv6 alone, with WireGuard, or with Tor or Psiphon alone or around the tunnel, the core takes none.
+        // Over IPv6, alone or beside IPv4, the core takes one as over IPv4, and Psiphon's settings stay.
+        for (ip in listOf(AetherIpVersion.V6, AetherIpVersion.DUAL)) {
+            val over = ServerUiState.from(stored).apply { aetherIpVersion = ip.type }
+            assertTrue(over.aetherTakesHandshakeVia, ip.type)
+            assertEquals("cdn", over.toProfileItem(stored).aetherPsiphonMode, ip.type)
+        }
+        // Over HTTP/2, with WireGuard, or with Tor or Psiphon alone or around the tunnel, the core takes none.
         val shapes = listOf<ServerUiState.() -> Unit>(
             { aetherTransport = AetherTransport.HTTP2.type },
-            { aetherIpVersion = AetherIpVersion.V6.type },
             { aetherProtocol = AetherProtocol.WIREGUARD.type },
             { aetherTor = AetherTor.ONLY.type },
             { aetherPsiphon = AetherPsiphon.REVERSE.type },

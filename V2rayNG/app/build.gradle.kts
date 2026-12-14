@@ -27,13 +27,13 @@ android {
         applicationId = "com.herbertkara.ning"
         minSdk = 29
         targetSdk = 37
-        versionCode = 765
-        // Upstream renamed the property and is now on 2.4.5. Keep the -ning scheme: the release
+        versionCode = 766
+        // Upstream renamed the property and is now on 2.4.6. Keep the -ning scheme: the release
         // workflow derives tags and APK filenames from it, so adopting the upstream name would
         // silently drop the fork's version suffix.
         versionName = providers.gradleProperty("ningVersion").orNull
             ?: providers.gradleProperty("pattngVersion").orNull?.takeIf { !it.contains("-ning") }
-            ?: "2.4.5-ning.1"
+            ?: "2.4.6-ning.1"
 
         val abiFilterList = providers.gradleProperty("ABI_FILTERS").orNull?.split(';')
         splits {
@@ -108,7 +108,9 @@ android {
             "az",
             "bn",
             "bqi-rIR",
-            "pt-rBR"
+            "pt-rBR",
+            "pt-rPT",
+            "ps"
         )
     }
 
