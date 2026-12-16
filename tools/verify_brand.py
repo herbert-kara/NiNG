@@ -438,6 +438,7 @@ def verify():
     check_the_workflows_are_steps_github_can_actually_dispatch()
     check_the_upstream_sync_can_actually_push()
     check_the_files_the_sync_reads_line_by_line_have_unix_line_endings()
+    check_the_fork_manifest_lists_files_that_exist()
     check_a_reader_keeps_the_listener_a_latency_test_drops()
     check_a_probe_waits_for_its_core_before_asking_it()
     check_no_silent_catch_where_the_user_is_waiting()
@@ -721,6 +722,30 @@ def check_the_files_the_sync_reads_line_by_line_have_unix_line_endings():
             "CRLF turns every path it lists into a path with a trailing carriage return, so every "
             "fork file reads as lost. .gitattributes asks for LF on these; re-check out the file "
             "rather than converting it, so the fix lands for everyone.")
+
+
+def check_the_fork_manifest_lists_files_that_exist():
+    """The manifest is a path per line and the sync tests each with -e.
+
+    Upstream renames or folds files every few releases, and a manifest left on the old paths
+    turns the daily sync red with "fork file lost" for files that only moved. The check that
+    catches it has to run where the merge is made, not only on the runner after the push.
+    """
+    manifest = APP.parent.parent / "tools/fork_manifest.txt"
+    if not manifest.exists():
+        return
+    missing = []
+    for line in manifest.read_text("utf-8").splitlines():
+        rel = line.strip()
+        if not rel or rel.startswith("#"):
+            continue
+        if not (APP.parent.parent / rel).exists():
+            missing.append(rel)
+    assert not missing, (
+        "tools/fork_manifest.txt lists files that are not on disk: " + ", ".join(missing[:6])
+        + ("" if len(missing) <= 6 else " and " + str(len(missing) - 6) + " more")
+        + ". Upstream moved or folded them: point the manifest at the new path, or drop the line "
+          "when upstream absorbed the file, then run the sync again.")
 
 
 def check_the_upstream_sync_can_actually_push():

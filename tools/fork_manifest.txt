@@ -285,13 +285,12 @@ V2rayNG/app/src/main/java/com/v2ray/ang/root/RootProcessRunner.kt
 V2rayNG/app/src/main/java/com/v2ray/ang/ui/main/CountryBadge.kt
 V2rayNG/app/src/main/java/com/v2ray/ang/ui/main/FlagBatch.kt
 V2rayNG/app/src/main/java/com/v2ray/ang/ui/main/MainCountryRows.kt
-V2rayNG/app/src/main/java/com/v2ray/ang/ui/main/MainTestRequests.kt
 V2rayNG/app/src/main/java/com/v2ray/ang/ui/main/RiskBadge.kt
 V2rayNG/app/src/main/java/com/v2ray/ang/ui/main/RowLookupCarryOver.kt
-V2rayNG/app/src/main/java/com/v2ray/ang/ui/server/AetherEditorRepository.kt
-V2rayNG/app/src/main/java/com/v2ray/ang/ui/server/ProxyChainMembers.kt
-V2rayNG/app/src/main/java/com/v2ray/ang/ui/server/ServerAetherActivity.kt
-V2rayNG/app/src/main/java/com/v2ray/ang/ui/server/ServerAetherViewModel.kt
+V2rayNG/app/src/main/java/com/v2ray/ang/vm/AetherEditorRepository.kt
+V2rayNG/app/src/main/java/com/v2ray/ang/ui/mobile/server/ProxyChainMembers.kt
+V2rayNG/app/src/main/java/com/v2ray/ang/ui/mobile/server/ServerAetherActivity.kt
+V2rayNG/app/src/main/java/com/v2ray/ang/vm/ServerAetherViewModel.kt
 V2rayNG/app/src/main/res/drawable/ic_ning_logo.png
 V2rayNG/app/src/main/res/drawable/ic_ning_monochrome.xml
 V2rayNG/app/src/main/res/drawable-nodpi/ic_pattng_logo.png
