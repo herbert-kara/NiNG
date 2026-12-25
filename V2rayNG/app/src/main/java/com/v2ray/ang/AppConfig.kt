@@ -35,10 +35,6 @@ object AppConfig {
     const val PREF_VPN_MTU = "pref_vpn_mtu"
     const val PREF_ROUTING_DOMAIN_STRATEGY = "pref_routing_domain_strategy"
     const val PREF_ROUTING_RULESET = "pref_routing_ruleset"
-    const val PREF_MUX_ENABLED = "pref_mux_enabled"
-    const val PREF_MUX_CONCURRENCY = "pref_mux_concurrency"
-    const val PREF_MUX_XUDP_CONCURRENCY = "pref_mux_xudp_concurrency"
-    const val PREF_MUX_XUDP_QUIC = "pref_mux_xudp_quic"
     const val PREF_HYSTERIA_PORT_HOPPING_INTERVAL = "pref_hysteria_port_hopping_interval"
     const val PREF_OBSERVATORY_LEAST_PING_INTERVAL = "pref_observatory_least_ping_interval"
     const val PREF_OBSERVATORY_LEAST_LOAD_INTERVAL = "pref_observatory_least_load_interval"
@@ -249,7 +245,7 @@ object AppConfig {
      * another. The core is always given it over MASQUE, so its own default does not apply. The HTTP host of the
      * CONNECT request stays the core's.
      */
-    const val AETHER_MASQUE_SNI = "www.chess.com"
+    const val AETHER_MASQUE_SNI = "chatgpt.com"
 
     const val WIREGUARD_LOCAL_ADDRESS_V4 = "172.16.0.2/32"
     const val WIREGUARD_LOCAL_ADDRESS_V6 = "2606:4700:110:8f81:d551:a0:532e:a2b3/128"
@@ -267,7 +263,8 @@ object AppConfig {
     const val DEFAULT_OUTBOUND_DOMAIN_RESOLVE_METHOD = "0"
     const val DEFAULT_VPN_BYPASS_LAN = "1"
     const val DEFAULT_HEV_TUNNEL_LOGLEVEL = "warn"
-    const val DEFAULT_MUX_XUDP_CONCURRENCY = "8"
+    const val DEFAULT_MUX_MAX_INNER_CONNS = "8"
+    const val DEFAULT_MUX_XUDP_MAX_INNER_CONNS = "8"
 
     /** Message constants for communication. */
     const val MSG_REGISTER_CLIENT = 1

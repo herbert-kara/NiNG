@@ -33,6 +33,7 @@ import com.v2ray.ang.dto.entities.SubscriptionUsageInfo
 import com.v2ray.ang.dto.entities.WebDavConfig
 import com.v2ray.ang.dto.AetherEndpoint
 import com.v2ray.ang.enums.AetherProtocol
+import com.v2ray.ang.enums.BalancerStrategyType
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.moveGuid
 import com.v2ray.ang.util.JsonUtil
@@ -392,7 +393,11 @@ object MmkvManager {
         if (json.isNullOrBlank()) {
             return null
         }
-        return JsonUtil.fromJsonSafe(json, ProfileItem::class.java)
+        return JsonUtil.fromJsonSafe(json, ProfileItem::class.java)?.apply {
+            if (configType == EConfigType.POLICYGROUP) {
+                policyGroupType = BalancerStrategyType.normalizeStoredValue(policyGroupType)
+            }
+        }
     }
 
 
