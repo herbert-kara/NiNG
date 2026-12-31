@@ -10,6 +10,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.lifecycleScope
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.core.LauncherManager
@@ -17,6 +18,7 @@ import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.enums.PermissionType
 import com.v2ray.ang.extension.toast
+import com.v2ray.ang.extension.toastError
 import com.v2ray.ang.extension.toastSuccess
 import com.v2ray.ang.handler.SettingsChangeManager
 import com.v2ray.ang.handler.SettingsManager
@@ -28,6 +30,7 @@ import com.v2ray.ang.ui.mobile.LogcatActivity
 import com.v2ray.ang.ui.mobile.PerAppProxyActivity
 import com.v2ray.ang.ui.mobile.RoutingSettingActivity
 import com.v2ray.ang.ui.mobile.SettingsActivity
+import com.v2ray.ang.ui.mobile.SubEditActivity
 import com.v2ray.ang.ui.mobile.SubSettingActivity
 import com.v2ray.ang.ui.mobile.UserAssetActivity
 import com.v2ray.ang.ui.mobile.base.HelperBaseComponentActivity
@@ -51,6 +54,8 @@ import com.v2ray.ang.ui.tv.main.TvMainActivity
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 import com.v2ray.ang.vm.MainViewModel
+import com.v2ray.ang.vm.SubEditRepository
+import kotlinx.coroutines.launch
 
 open class MainActivity : HelperBaseComponentActivity() {
 
@@ -155,7 +160,24 @@ open class MainActivity : HelperBaseComponentActivity() {
         onAction: (MainAction) -> Unit,
         onNavigate: (MainDestination) -> Unit
     ) {
-        MainScreen(mainViewModel, onAction, onNavigate)
+        MainScreen(
+            mainViewModel,
+            onAction,
+            onNavigate,
+            onEditSubscription = { subId ->
+                settingsActivityLauncher.launch(
+                    Intent(this, SubEditActivity::class.java).putExtra("subId", subId)
+                )
+            },
+            onDeleteSubscription = { subId ->
+                lifecycleScope.launch {
+                    if (!SubEditRepository().deleteSubscription(subId)) {
+                        toastError(R.string.toast_failure)
+                    }
+                    mainViewModel.onAction(MainAction.RefreshGroups)
+                }
+            }
+        )
     }
 
     private fun handleMainAction(action: MainAction) {

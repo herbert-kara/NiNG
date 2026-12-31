@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.extension.toastError
+import com.v2ray.ang.ui.mobile.compose.DeleteConfirmDialog
 import com.v2ray.ang.ui.mobile.compose.LocalDarkTheme
 import com.v2ray.ang.ui.mobile.compose.QRCodeDialog
 import com.v2ray.ang.ui.mobile.compose.SubscriptionUpdateDialog
@@ -50,6 +51,8 @@ fun MainScreen(
     mainViewModel: MainViewModel,
     onAction: (MainAction) -> Unit,
     onNavigate: (MainDestination) -> Unit,
+    onEditSubscription: (String) -> Unit = {},
+    onDeleteSubscription: (String) -> Unit = {}
 ) {
     val uiState by mainViewModel.uiState.collectAsStateWithLifecycle()
     val groups = uiState.groups
@@ -86,6 +89,8 @@ fun MainScreen(
         mutableStateOf<ServerDeleteTarget?>(null)
     }
     var showDonate by rememberSaveable { mutableStateOf(false) }
+    // Long-press on a subscription tab: the subscription a delete would remove, waiting for its confirmation.
+    var subscriptionDeleteTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     var shareTarget by remember { mutableStateOf<Triple<String, ProfileItem, Boolean>?>(null) }
     val removeServer: (String, String) -> Unit = { guid, profileName ->
@@ -143,6 +148,18 @@ fun MainScreen(
         onCopyDonationAddress = { address -> onAction(MainAction.CopyDonationAddress(address)) },
         onOpenAuthorTelegram = { onAction(MainAction.OpenAuthorTelegram) }
     )
+
+    subscriptionDeleteTarget?.let { target ->
+        DeleteConfirmDialog(
+            message = stringResource(R.string.confirm_delete_subscription_group),
+            itemName = target.second,
+            onConfirm = {
+                subscriptionDeleteTarget = null
+                onDeleteSubscription(target.first)
+            },
+            onDismiss = { subscriptionDeleteTarget = null }
+        )
+    }
 
     if (shareTarget != null) {
         val (guid, profile, more) = shareTarget!!
@@ -242,6 +259,15 @@ fun MainScreen(
                                             targetPage = targetIndex,
                                             animateAdjacentPage = true
                                         )
+                                    }
+                                },
+                                onEditSubscription = onEditSubscription,
+                                onDeleteSubscription = { subId ->
+                                    val name = groups.firstOrNull { it.id == subId }?.remarks.orEmpty()
+                                    if (confirmRemove) {
+                                        subscriptionDeleteTarget = subId to name
+                                    } else {
+                                        onDeleteSubscription(subId)
                                     }
                                 }
                             )
