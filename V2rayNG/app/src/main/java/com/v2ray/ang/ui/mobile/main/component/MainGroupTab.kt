@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -203,9 +204,12 @@ private fun GroupTabItem(
     }
 
     // One selectable node: name, count and selected state are announced together.
-    Box {
+    // The box takes the tab's fixed height and centres the row, so the row no longer stretches to
+    // fill it after the long-press menu wrapped it.
+    Box(contentAlignment = Alignment.Center) {
         Row(
             modifier = Modifier
+                .fillMaxHeight()
                 .bringIntoViewRequester(bringIntoView)
                 .onSizeChanged { size = it }
                 .clip(CircleShape)
